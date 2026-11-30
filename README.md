@@ -14,6 +14,17 @@ revenue and tips.
 3. **Revenue and tips:** what drives revenue and tip size, payment type, time of day or distance?
 4. **Efficiency:** what are the average distance, duration and price per mile, by hour and by zone?
 
+## Architecture
+
+```mermaid
+flowchart LR
+    TLC["NYC TLC website<br/>monthly Parquet + zone CSV"] -->|TlcClient| RAW[("Volume<br/>bronze.raw")]
+    RAW -->|BronzeIngestor| BRONZE[("bronze<br/>raw tables")]
+    BRONZE -->|SilverTransformer| SILVER[("silver<br/>cleaned, flagged")]
+    SILVER -->|dbt build| GOLD[("gold<br/>fct, dim, agg, rpt")]
+    GOLD -->|charts.py| DOCS["docs/analysis.md<br/>charts"]
+```
+
 ## Status
 **Code**
 - [x] Config class with all project parameters
@@ -32,7 +43,7 @@ revenue and tips.
   - [x] Table and column descriptions in Unity Catalog (`persist_docs`)
 - [x] Analysis write-up with charts (docs/analysis.md)
 - [x] GitHub Actions CI
-- [ ] Scheduled Databricks job (no notebooks)
+- [x] Scheduled Databricks job (no notebooks)
 - [x] Apply catalog comments as part of the pipeline run (main.py)
 - [ ] Development guide (docs/development.md)
 
@@ -50,7 +61,8 @@ revenue and tips.
 
 ## Project structure
 ```
-├── main.py                  # entry point
+├── main.py                  # entry point of the Databricks job
+├── .github/workflows/ci.yml   # lint, tests and dbt parse on every pull request
 ├── pytest.ini
 ├── requirements.txt         # runtime dependencies
 ├── requirements-dev.txt     # test and lint tools
@@ -67,7 +79,10 @@ revenue and tips.
 ├── tests/
 │   ├── test_clients.py
 │   ├── test_ingest.py
-│   └── test_transform.py
+│   ├── test_transform.py
+│   ├── conftest.py   # shared Spark session for the Spark tests
+│   ├── test_ingest_spark.py
+│   └── test_transform_spark.py
 ├── dbt_project/
 │   ├── dbt_project.yml
 │   ├── profiles.yml         # connection settings read from environment variables
@@ -87,7 +102,7 @@ revenue and tips.
 │       └── reports/         # rpt_ tables: answers to the business questions
 └── docs/
     ├── data_dictionary.md
-    ├──data_quality.md
+    ├── data_quality.md
     ├── analysis.md
     └── images/              # charts answering the business questions (built by analysis/charts.py)
     
@@ -121,6 +136,15 @@ The Databricks job `nyc-taxi-pipeline` runs the whole pipeline from the `main` b
 1. `bronze_silver`: `main.py` downloads new files and builds bronze and silver; months already loaded are skipped.
 2. `gold_dbt`: `dbt build` builds and tests the gold layer; it runs only if the first task succeeds.
 
+The job runs monthly and sends an e-mail if a task fails.
+
+## Prerequisites
+
+- A Databricks workspace (the Free Edition is enough) with a SQL warehouse.
+- Python 3.12 and Git.
+- Java 17, only to run the Spark tests locally, without it they are skipped.
+- For dbt and the charts run locally: the warehouse's server hostname and HTTP path and a personal access token. They are set as environment variables.
+
 ## Getting started
 
 1. Create the schemas and the Volume in Databricks (SQL editor):
@@ -130,54 +154,47 @@ The Databricks job `nyc-taxi-pipeline` runs the whole pipeline from the `main` b
    CREATE SCHEMA IF NOT EXISTS workspace.gold;
    CREATE VOLUME IF NOT EXISTS workspace.bronze.raw;
    ```
-2. In a Databricks notebook, download the files and build bronze and silver:
+2. Run the pipeline in Databricks, either as the job described in Orchestration, or once from a notebook in the repository's Git folder:
    ```python
+   from main import run
    from src.config import Config
-   from src.clients import TlcClient
-   from src.ingest import BronzeIngestor
-   from src.transform import SilverTransformer
 
-   config = Config()
-   TlcClient(config).download_range(config.start_month, config.end_month)
-   BronzeIngestor(spark, config).ingest_range(config.start_month, config.end_month)
-   SilverTransformer(spark, config).transform_range(config.start_month, config.end_month)
-
-   TlcClient(config).download_zone_lookup()
-   BronzeIngestor(spark, config).ingest_zone_lookup()
-   SilverTransformer(spark, config).transform_zone_lookup()
+   run(spark, Config())
    ```
-   All steps are idempotent: existing files and months already loaded are
-   skipped. To reprocess months (for example after changing a cleaning rule),
-   pass `force=True` to `ingest_range` or `transform_range`.
-
-   The zone lookup is skipped once loaded. To refresh it, delete taxi_zone_lookup.csv from the Volume and call the two zone methods again (with force=True for the table).
-3. Set up the local environment
+   Every step is idempotent: files and months already loaded are skipped. To reprocess months after changing a cleaning rule, call `ingest_range` or `transform_range` with `force=True`.
+3. Set up the local environment:
    ```
    python -m venv .venv
    .venv\Scripts\activate.bat        # Windows cmd
    pip install -r requirements-dev.txt
    ```
-4. Run the tests:
+4. Run the checks (the same as in CI):
    ```
-   pytest
+   ruff check .
+   pytest -rs
    ```
-5. Build the gold layer with dbt. It needs a running SQL warehouse and a
-   Databricks personal access token. Set the connection details as
-   environment variables (Windows cmd syntax, no quotes; the values stay out of the repository):
+   The Spark tests need Java and are skipped without it.
+5. Set the connection details for dbt and the charts (Windows cmd syntax, no quotes; the values stay out of the repository):
    ```
    set DATABRICKS_HOST=<server hostname, without https://>
    set DATABRICKS_HTTP_PATH=<HTTP path of the SQL warehouse>
    set DATABRICKS_TOKEN=<personal access token>
    ```
-   Then, from the `dbt_project` folder:
+6. Build and test the gold layer, from the `dbt_project` folder:
    ```
    dbt debug --profiles-dir .
    dbt build --profiles-dir .
    ```
-
+7. Rebuild the charts, from the repository root:
+   ```
+   python -m analysis.charts
+   ```
+   
 Already downloaded files are skipped, so the download can be safely re-run.
 ## Documentation
 
 - [Data dictionary](docs/data_dictionary.md): columns and layer principles
 - [Data quality](docs/data_quality.md): findings from profiling the bronze data
 - [Analysis](docs/analysis.md): answers to the business questions with charts
+- [Development](docs/development.md): explains how to start it up
+- [Technology choices](docs/technology_choices.md): explains the specific choice of technology and the alternatives 
