@@ -232,3 +232,6 @@ dbt_project/dbt_packages/
 dbt_packages/
 logs/
 .user.yml
+
+# Databricks bundles
+.databricks/

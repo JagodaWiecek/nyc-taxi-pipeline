@@ -1,0 +1,17 @@
+bundle:
+  name: nyc-taxi-pipeline
+
+include:
+  - resources/*.yml
+
+variables:
+  warehouse_id:
+    description: SQL warehouse used by the dbt task
+    lookup:
+      warehouse: "Serverless Starter Warehouse"
+
+targets:
+  prod:
+    default: true
+    workspace:
+      host: https://dbc-a8e22792-493d.cloud.databricks.com
