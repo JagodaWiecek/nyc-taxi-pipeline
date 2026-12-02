@@ -28,11 +28,11 @@ flowchart LR
 ## Status
 **Code**
 - [x] Config class with all project parameters
-- [x] HTTP client that downloads monthly Parquet files into a Databricks Volume
-- [x] Bronze layer: load raw files into a Delta table (PySpark)
+- [x] HTTP client that downloads monthly Parquet files and the zone lookup into a Databricks Volume
+- [x] Bronze layer: load raw files into Delta tables (PySpark)
 - [x] Error handling (custom exceptions) and logging
 - [x] Profiling of the bronze data
-- [x] Silver layer: cleaning, typing and duplicates
+- [x] Silver layer: cleaning, typing, duplicates and quality flags
 - [x] Gold layer with dbt
   - [x] Fact table (`fct_trips`)
   - [x] Dimensions (`dim_zone`, `dim_payment_type`)
@@ -44,67 +44,72 @@ flowchart LR
 - [x] Analysis write-up with charts (docs/analysis.md)
 - [x] GitHub Actions CI
 - [x] Scheduled Databricks job (no notebooks)
+- [x] Continuous deployment of the Databricks job (GitHub Actions)
 - [x] Apply catalog comments as part of the pipeline run (main.py)
-- [ ] Development guide (docs/development.md)
+- [x] Development guide (docs/development.md)
 
 **Tests**
 - [x] TLC client (mocked HTTP, no internet needed)
 - [x] Bronze ingestor logic (mocked Spark)
 - [x] Silver transformer logic (mocked Spark)
-- [x] Silver cleaning rules on a real Spark session (written, waiting for CI)
-- [x] Gold layer (dbt tests: unique, not_null, relationships)
+- [x] Silver cleaning rules and bronze reading on a real Spark session (in CI)
+- [x] Gold layer (dbt tests: unique, not_null, relationships, accepted_values)
 - [x] Aggregates match the fact table (custom dbt tests)
 - [ ] End-to-end pipeline test on a small sample
 
 **Later ideas**
 - [ ] Zone geometry from the TLC shapefile (maps and zone area)
+- [ ] LLM assistant for business questions in plain language: retrieves table and column descriptions from the catalog (RAG over metadata), runs read-only SQL on the gold layer and is measured on a fixed set of test questions.
 
 ## Project structure
 ```
+├── .github/
+│   └── workflows/
+│       ├── ci.yml           # lint, tests and dbt parse on every pull request
+│       └── deploy.yml       # deploys the Databricks job after a merge to main
+├── databricks.yml           # Databricks job definition (bundle)
+├── resources/
+│   └── nyc_taxi_pipeline.job.yml   # tasks, schedule and notifications of the job
 ├── main.py                  # entry point of the Databricks job
-├── .github/workflows/ci.yml   # lint, tests and dbt parse on every pull request
 ├── pytest.ini
 ├── requirements.txt         # runtime dependencies
-├── requirements-dev.txt     # test and lint tools
+├── requirements-dev.txt     # test, lint, dbt and chart tools
 ├── src/
-│   ├── config.py            # paths, URLs, date range
+│   ├── config.py            # paths, URLs, date range, thresholds, chart settings
 │   ├── clients.py           # TlcClient: downloads files from TLC
-│   ├── ingest.py            # BronzeIngestor: raw files -> bronze table
+│   ├── ingest.py            # BronzeIngestor: raw files -> bronze tables
 │   ├── transform.py         # SilverTransformer: bronze -> silver (cleaning rules)
 │   ├── catalog_docs.py      # table and column comments in Unity Catalog
 │   └── exceptions.py        # custom exceptions
 ├── analysis/
 │   ├── bronze_profile.py    # queries behind docs/data_quality.md
-│   └── charts.py
+│   └── charts.py            # builds docs/images from the rpt_ tables
 ├── tests/
+│   ├── conftest.py          # shared Spark session for the Spark tests
 │   ├── test_clients.py
 │   ├── test_ingest.py
-│   ├── test_transform.py
-│   ├── conftest.py   # shared Spark session for the Spark tests
 │   ├── test_ingest_spark.py
+│   ├── test_transform.py
 │   └── test_transform_spark.py
 ├── dbt_project/
 │   ├── dbt_project.yml
 │   ├── profiles.yml         # connection settings read from environment variables
-│   ├── seeds/
-│   │   └── dim_payment_type.csv   # payment type codes (dbt seed)
-│   ├── tests/
-│   │   ├── agg_demand_matches_fct_trips.sql
-│   │   └── agg_trips_by_zone_matches_fct_trips.sql
-│   └── models/
-│       ├── sources.yml      # silver table as a dbt source
-│       ├── schema.yml       # descriptions and tests
-│       ├── fct_trips.sql    # fact table: one row per trip
-│       ├── dim_zone.sql
-│       ├── agg_demand_by_hour.sql      # aggregate for question 1
-│       ├── agg_trips_by_zone.sql       # aggregate for question 2
-│       ├── agg_revenue_and_tips.sql    # aggregate for question 3
-│       └── reports/         # rpt_ tables: answers to the business questions
+│   ├── seeds/               # dim_payment_type.csv and its tests
+│   ├── models/
+│   │   ├── sources.yml      # silver tables as dbt sources
+│   │   ├── schema.yml       # descriptions and tests
+│   │   ├── fct_trips.sql    # fact: one row per trip
+│   │   ├── dim_zone.sql     # dimension: taxi zones
+│   │   ├── agg_*.sql        # aggregates for the business questions
+│   │   └── reports/         # rpt_ tables: answers to the business questions
+│   └── tests/               # custom tests: aggregates match the fact table
 └── docs/
+    ├── analysis.md
     ├── data_dictionary.md
     ├── data_quality.md
-    ├── analysis.md
-    └── images/              # charts answering the business questions (built by analysis/charts.py)
+    ├── development.md
+    ├── technology_choices.md
+    └── images/              # charts answering the business questions
     
 ```
 
@@ -131,12 +136,12 @@ loaded. The zone lookup is a single small file, loaded once.
 
 ## Orchestration
 
-The Databricks job `nyc-taxi-pipeline` runs the whole pipeline from the `main` branch on GitHub:
+The Databricks job `nyc-taxi-pipeline` is defined as code in `databricks.yml` and `resources/` (Declarative Automation Bundles) and runs the pipeline from the `main` branch:
 
-1. `bronze_silver`: `main.py` downloads new files and builds bronze and silver; months already loaded are skipped.
+1. `bronze_silver`: `main.py` downloads new files, builds bronze and silver and applies the catalog comments; months already loaded are skipped.
 2. `gold_dbt`: `dbt build` builds and tests the gold layer; it runs only if the first task succeeds.
 
-The job runs monthly and sends an e-mail if a task fails.
+The job runs monthly as the service principal `github-actions-deployer` and sends an e-mail if a task fails. A merge to `main` that changes the job definition deploys it automatically (`.github/workflows/deploy.yml`).
 
 ## Prerequisites
 
