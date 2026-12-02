@@ -57,10 +57,25 @@ Column descriptions are in `dbt_project/models/schema.yml` and in Unity Catalog.
 | Table | One row per | Purpose |
 |---|---|---|
 | `fct_trips` | trip | Trips with friendly column names, duration, pickup date and hour, and quality flags. |
-| `dim_zone` | taxi zone | Zone names and boroughs. |
+| `dim_zone` | taxi zone | Zone names, boroughs and service zones. |
 | `dim_payment_type` | payment type code | Names of the TLC payment codes 0-6 (dbt seed). |
-| `agg_demand_by_hour` | pickup date and hour | Business question 1: demand. |
-| `agg_trips_by_zone` | zone and role (pickup or dropoff) | Business question 2: trips and revenue by location. |
+| `agg_demand_by_hour` | pickup date and hour | Trip counts and duration statistics (question 1). |
+| `agg_trips_by_zone` | zone and role (pickup or dropoff) | Trips, revenue and distance by zone (question 2). |
+| `agg_revenue_and_tips` | payment type, pickup hour and distance bucket | Fares, tips and revenue (question 3). |
+| `agg_efficiency_by_zone_hour` | pickup zone and hour | Distance, duration and fare sums (question 4). |
+| `rpt_demand_by_hour` | hour of day | Trips and average duration. |
+| `rpt_demand_by_weekday` | weekday | Total trips and average trips per day. |
+| `rpt_demand_by_month` | month | Total trips and average trips per day. |
+| `rpt_pickup_zones` | pickup zone | Trips, revenue and revenue per trip. |
+| `rpt_dropoff_zones` | dropoff zone | Trips. |
+| `rpt_pickups_vs_dropoffs` | zone | Pickups and dropoffs side by side. |
+| `rpt_tip_pct_by_distance` | distance bucket | Card tips as a percentage of the fare. |
+| `rpt_tip_pct_by_hour` | pickup hour | Card tips as a percentage of the fare. |
+| `rpt_revenue_by_payment_type` | payment type | Fare and total amount per trip. |
+| `rpt_efficiency_by_hour` | pickup hour | Average distance, duration, fare per km and speed. |
+| `rpt_efficiency_by_zone` | pickup zone | Average distance, duration, fare per km and speed. |
 
 - In `agg_trips_by_zone` every trip is counted twice: once in its pickup zone and once in its dropoff zone.
 - `total_revenue` includes negative adjustments and excludes cash tips, which are not recorded in the source.
+- `agg_efficiency_by_zone_hour` and the efficiency reports exclude trips flagged `has_zero_distance`, `has_negative_amount` or `has_outlier_distance`.
+- Distances are in miles in the fact table and the aggregates, and in kilometres in the efficiency reports.

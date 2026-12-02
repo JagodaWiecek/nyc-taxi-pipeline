@@ -171,9 +171,11 @@ Source: TLC `taxi_zone_lookup.csv` (265 rows, `LocationID` 1-265).
 dbt tests (`dbt build`) run on the gold tables. On the 2024 data all of them pass:
 
 - `fct_trips.trip_id` is unique and not null: one row per distinct trip, 41,155,786 rows, the same as silver.
+- `dim_zone.location_id` and `dim_payment_type.payment_type_id` are unique and not null.
 - Every pickup and dropoff zone ID in `fct_trips` exists in `dim_zone`, and no trip has an empty zone ID.
 - Every `payment_type` in `fct_trips` has a match in `dim_payment_type` (codes 0-6 from the TLC data dictionary).
-- `duration_seconds`, `has_negative_amount` and `has_zero_distance` are never null.
-- Aggregates match the fact table: the sum of trips in `agg_demand_by_hour` equals the rows of `fct_trips`, and in `agg_trips_by_zone` each role (pickup, dropoff) contains all trips (custom dbt tests in `dbt_project/tests/`).
+- `duration_seconds`, `has_negative_amount`, `has_zero_distance` and `has_outlier_distance` are never null.
+- Aggregates match the fact table (custom dbt tests in `dbt_project/tests/`): the sum of trips equals the rows of `fct_trips` in `agg_demand_by_hour` and `agg_revenue_and_tips`, each role in `agg_trips_by_zone` contains all trips, and `agg_efficiency_by_zone_hour` contains all trips without quality flags.
 - No trip has a negative or missing `trip_distance` or a missing `payment_type` (`not_null` tests on `agg_revenue_and_tips`).
 - `agg_efficiency_by_zone_hour` excludes trips flagged `has_zero_distance`, `has_negative_amount` or `has_outlier_distance`: 1,444,307 trips (3.5%), leaving 39,711,479.
+- The `rpt_` tables have no tests of their own: they only regroup the tested aggregates.

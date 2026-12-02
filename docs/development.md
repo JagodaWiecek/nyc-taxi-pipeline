@@ -75,3 +75,10 @@ Files in the Databricks workspace do not allow creating `__pycache__` folders, s
 - **Flags instead of deleting.** Suspicious trips (negative amounts, zero or outlier distance) stay in silver with a flag; each gold model decides whether to exclude them.
 - **String filters in Spark code.** Filters such as `"_year_month = '2024-01'"` are written as strings instead of `F.col(...)` expressions, so the mocked tests run without a Spark session.
 - **Logging.** Modules log through `logging.getLogger(__name__)`. `main.py` and notebooks call `logging.basicConfig(..., force=True)`, because Databricks configures the root logger before the code runs, and without `force=True` the call would have no effect.
+
+## Deployment
+
+- The job is deployed only by GitHub Actions after a merge to `main`, as the service principal `github-actions-deployer`, which owns the job and runs it. Locally, use only `databricks bundle validate` (with `BUNDLE_VAR_deployer_sp_id` and `BUNDLE_VAR_alert_email` set); a local `deploy` would change the job owner and make the next automated deployment fail.
+- The workflow reads its credentials from the GitHub environment `production`, available only to the `main` branch: `DATABRICKS_CLIENT_ID`, `DATABRICKS_CLIENT_SECRET` and `ALERT_EMAIL`.
+- The OAuth secret expires on 1 March 2027. To rotate it: generate a new secret for the service principal, update `DATABRICKS_CLIENT_SECRET`, run the Deploy workflow manually, then delete the old secret.
+- Gold tables are owned by the service principal; human users have `SELECT` on the gold schema. A local `dbt build` cannot replace them.

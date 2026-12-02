@@ -55,6 +55,16 @@ Alternatives:
 - **GitLab CI, Azure Pipelines:** equivalent features, but the code would have to be moved or mirrored to another service.
 - **Jenkins:** needs its own server.
 
+## Deployment: Declarative Automation Bundles and a service principal
+
+The job definition lives in the repository, is reviewed in pull requests and is deployed by GitHub Actions. The job runs as a service principal with access limited to the project's schemas, volume, SQL warehouse and job, so it does not depend on a person's account.
+
+- **Configuring the job in the UI:** no history, no review and no way to recreate the job from code.
+- **Terraform (Databricks provider):** manages any Databricks resource, including workspaces and permissions, but needs more setup; bundles are made for deploying Databricks projects such as jobs.
+- **Personal access token in CI:** quick to set up, but tied to one person, with all of that person's permissions, and short-lived.
+
+The service principal's OAuth secret uses the `all-apis` scope, because the Databricks CLI always requests it. Access is limited by the principal's entitlements, Unity Catalog grants and job permissions instead.
+
 ## Tests: pytest
 
 Tests are plain functions with `assert`, and a failed assertion shows the compared values. Fixtures provide shared setup: temporary folders for downloads and one Spark session for all Spark tests (`tests/conftest.py`). The same command runs locally and in CI.
