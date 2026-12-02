@@ -2,6 +2,7 @@ resources:
   jobs:
     nyc_taxi_pipeline:
       name: nyc-taxi-pipeline
+      description: "Monthly NYC taxi pipeline: bronze and silver (main.py), then gold (dbt build). Deployed from GitHub Actions."
       max_concurrent_runs: 1
 
       git_source:
@@ -16,7 +17,7 @@ resources:
 
       email_notifications:
         on_failure:
-          - ${workspace.current_user.userName}
+          - ${var.alert_email}
 
       queue:
         enabled: true
