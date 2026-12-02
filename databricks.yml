@@ -9,9 +9,22 @@ variables:
     description: SQL warehouse used by the dbt task
     lookup:
       warehouse: "Serverless Starter Warehouse"
+  deployer_sp_id:
+    description: Application ID of the service principal that deploys and runs the job (set as BUNDLE_VAR_deployer_sp_id)
+  alert_email:
+    description: E-mail address notified when a job run fails (set as BUNDLE_VAR_alert_email)
 
 targets:
   prod:
+    mode: production
     default: true
     workspace:
       host: https://dbc-a8e22792-493d.cloud.databricks.com
+      root_path: /Workspace/Users/${var.deployer_sp_id}/.bundle/${bundle.name}/${bundle.target}
+    run_as:
+      service_principal_name: ${var.deployer_sp_id}
+    permissions:
+      - level: CAN_MANAGE
+        service_principal_name: ${var.deployer_sp_id}
+      - level: CAN_MANAGE
+        group_name: admins
