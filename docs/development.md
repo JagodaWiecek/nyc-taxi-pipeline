@@ -4,7 +4,7 @@
 
 | Part | Edited and run in | Why |
 |---|---|---|
-| `main.py` | Databricks (Git folder, notebook for manual runs) | needs Spark, Volumes and Unity Catalog |
+| `src/`, `main.py` | Databricks (Git folder, notebook for manual runs) | needs Spark, Volumes and Unity Catalog |
 | `dbt_project/` | local computer | dbt runs from the command line against the SQL warehouse |
 | `analysis/charts.py` | local computer | writes PNG files into the repository |
 | `.github/`, `docs/`, `tests/` | local computer | checked by CI before merging |

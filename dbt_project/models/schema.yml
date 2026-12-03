@@ -87,8 +87,6 @@ models:
         description: "Number of trips in that hour."
         tests:
           - not_null
-      - name: avg_duration_seconds
-        description: "Average trip duration in seconds."
       - name: total_duration_seconds
         description: "Sum of trip durations in seconds. Use it with trips to compute exact averages across groups of rows."
       - name: avg_duration_seconds

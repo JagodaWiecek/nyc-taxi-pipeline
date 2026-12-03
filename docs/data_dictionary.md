@@ -1,3 +1,4 @@
+# Data dictionary
 ## Layer principles
 Column meanings follow the TLC Yellow Taxi Trip Records Data Dictionary (18 Mar 2025).
 ### Source columns (bronze layer)

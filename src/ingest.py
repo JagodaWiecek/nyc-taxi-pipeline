@@ -97,7 +97,7 @@ class BronzeIngestor:
             return False
         return (
             self.spark.table(self.config.bronze_table)
-            .filter(F.col("_year_month") == year_month)
+            .filter(f"_year_month = '{year_month}'")
             .limit(1)
             .count()
             > 0

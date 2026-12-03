@@ -1,8 +1,9 @@
 # Data quality
-All numbers come from `analysis/bronze_profile.py`, run on the 12 monthly
-files of 2024 (41,169,720 rows). Each table is named after the function
-that produced it. The first sections describe the raw source, bronze keeps
-the data unchanged. The later sections describe the silver rules and their results.
+This document describes the quality of the 2024 data (12 monthly files, 41,169,720 rows), layer by layer:
+
+- **Bronze profiling:** findings from `analysis/bronze_profile.py`; each table is named after the function that produced it. Bronze keeps the data unchanged.
+- **Silver:** the cleaning rules based on these findings and their results.
+- **Gold:** the checks run by dbt tests on the gold tables.
 
 ## Suspicious records (`suspicious_records`)
 
