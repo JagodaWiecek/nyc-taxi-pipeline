@@ -1,18 +1,25 @@
-# nyc-taxi-pipeline
-A data engineering project that ingests NYC TLC yellow taxi trip data into
-Databricks using Python and PySpark. The goal is a fully automated pipeline, medallion architecture, with tests, CI/CD and dbt models.
-## Goal
-Build an automated, tested data pipeline that turns raw NYC yellow taxi trip
-data into analytics-ready tables, medallion architecture bronze, silver, gold,
-so that we can answer where, when and how much people ride, and what drives
-revenue and tips.
+# NYC Taxi Pipeline
 
-### Business questions
+[![CI](https://github.com/JagodaWiecek/nyc-taxi-pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/JagodaWiecek/nyc-taxi-pipeline/actions/workflows/ci.yml)
+
+An automated data pipeline on Databricks that turns 41 million NYC yellow taxi trips from 2024 into tested, analytics-ready tables and answers four business questions about demand, locations, revenue and efficiency.
+
+**Stack:** Python, PySpark, Delta Lake, Unity Catalog, dbt, Databricks Jobs, Declarative Automation Bundles, GitHub Actions, pytest, ruff.
+
+**Highlights**
+- Medallion architecture: raw files → bronze → silver (cleaning rules and quality flags) → gold (dbt fact, dimensions, aggregates and reports).
+- 43 Python tests, 10 of them on a real Spark session, plus dbt tests that check every aggregate against the fact table.
+- CI on every pull request, the Databricks job is defined as code and deployed by GitHub Actions as a service principal with least-privilege access.
+- Profiling drove the cleaning rules: for example, a recorded 398,609-mile trip that inflated average speeds was traced and flagged.
+
+**Results** ([full analysis with charts](docs/analysis.md)): demand peaks at 6 pm and on Thursdays, JFK Airport is the busiest pickup zone, card tips fall from 29% of the fare on short trips to 17% on trips over 20 miles, and daytime taxis average about 16 km/h.
+
+## Business questions
 
 1. **Demand:** at what hours and on which days are there the most trips, and how does demand change over the year?
 2. **Locations:** which pickup and dropoff zones, like airports or Manhattan, generate the most trips and revenue?
-3. **Revenue and tips:** what drives revenue and tip size, payment type, time of day or distance?
-4. **Efficiency:** what are the average distance, duration and price per mile, by hour and by zone?
+3. **Revenue and tips:** what drives revenue and tip size: payment type, time of day or distance?
+4. **Efficiency:** what are the average distance, duration and price per km, by hour and by zone?
 
 ## Architecture
 

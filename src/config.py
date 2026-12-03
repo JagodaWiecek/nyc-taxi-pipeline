@@ -1,11 +1,12 @@
 from dataclasses import dataclass
 
-"""
-The configuration class for all impotant parameters within the project. 
-The variables inside cannot be changed.
-"""
+
 @dataclass(frozen=True)
 class Config:
+    """
+    The configuration class for all important parameters within the project. 
+    The variables inside cannot be changed.
+    """
     catalog: str = "workspace"
     bronze_schema: str = "bronze"
     silver_schema: str = "silver"

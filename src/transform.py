@@ -34,10 +34,12 @@ class SilverTransformer:
         """Apply the silver rules, which are listed in docs/data_quality.md.
         Args:
             df: Spark DataFrame with columns as in BRONZE_COLUMNS.
+            max_trip_distance_miles: float
         Returns:
             Spark DataFrame with columns as in BRONZE_COLUMNS, plus:
             - has_negative_amount: boolean
             - has_zero_distance: boolean
+            - has_outlier_distance: boolean
         """
         valid_time = (
             F.col("tpep_dropoff_datetime") > F.col("tpep_pickup_datetime")
@@ -60,7 +62,10 @@ class SilverTransformer:
         df = df.withColumn(
             "has_zero_distance",
             F.coalesce(F.col("trip_distance") == 0, F.lit(False)),
-        ).withColumn("has_outlier_distance", F.col("trip_distance") > max_trip_distance_miles)
+        ).withColumn(
+        "has_outlier_distance",
+            F.coalesce(F.col("trip_distance") > max_trip_distance_miles, F.lit(False)),
+        )
 
         return df.withColumn("_silver_processed_at", F.current_timestamp())
     
@@ -70,6 +75,7 @@ class SilverTransformer:
             df: Spark DataFrame with columns as in BRONZE_COLUMNS, plus:
                 - has_negative_amount: boolean
                 - has_zero_distance: boolean
+                - has_outlier_distance: boolean
             year_month: YYYY-MM
         """
         (
@@ -153,11 +159,11 @@ class SilverTransformer:
     
     @staticmethod
     def clean_zones(df):
-        """Rename columns, trim text, turn 'N/A' into NULL.
+        """Rename columns, trim text and turn 'N/A' into NULL.
         Args:
-            df: Spark DataFrame with columns as in ZONE_COLUMNS.
+            df: Spark DataFrame with the bronze zone columns: LocationID, Borough, Zone, service_zone.
         Returns:
-            Spark DataFrame with columns as in SILVER_ZONE_COLUMNS.
+            Spark DataFrame with location_id, borough, zone and service_zone.
         """
         def text(name: str):
             trimmed = F.trim(F.col(name))

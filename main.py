@@ -27,6 +27,12 @@ logger = logging.getLogger(__name__)
 
 
 def run(spark: SparkSession, config: Config) -> None:
+    """
+    Run every step in order. Each step skips work that is already done
+    Args:
+        spark: SparkSession
+        config: Config
+    """
     client = TlcClient(config)
     downloaded, missing = client.download_range(config.start_month, config.end_month)
     logger.info("Downloaded: %s. Not published yet: %s", downloaded, missing)

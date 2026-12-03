@@ -70,22 +70,6 @@ def chart_speed_by_hour(cursor) -> None:
     style_axes(ax, "Average taxi speed by pickup hour, 2024", "Speed (km/h)", "Hour of day")
     save(fig, "q4_speed_by_hour")
 
-
-def main() -> None:
-    with sql.connect(
-        server_hostname=os.environ["DATABRICKS_HOST"],
-        http_path=os.environ["DATABRICKS_HTTP_PATH"],
-        access_token=os.environ["DATABRICKS_TOKEN"],
-    ) as connection, connection.cursor() as cursor:
-        chart_trips_by_hour(cursor)
-        chart_speed_by_hour(cursor)
-        chart_trips_by_weekday(cursor)
-        chart_trips_by_month(cursor)
-        chart_top_pickup_zones(cursor)
-        chart_tip_pct_by_distance(cursor)
-        chart_revenue_by_payment_type(cursor)
-        chart_fare_per_km_by_hour(cursor)
-
 def chart_trips_by_weekday(cursor) -> None:
     rows = fetch(
         cursor,
@@ -203,6 +187,20 @@ def chart_fare_per_km_by_hour(cursor) -> None:
     style_axes(ax, "Metered fare per km by pickup hour, 2024", "USD per km", "Hour of day")
     save(fig, "q4_fare_per_km_by_hour")
 
+def main() -> None:
+    with sql.connect(
+        server_hostname=os.environ["DATABRICKS_HOST"],
+        http_path=os.environ["DATABRICKS_HTTP_PATH"],
+        access_token=os.environ["DATABRICKS_TOKEN"],
+    ) as connection, connection.cursor() as cursor:
+        chart_trips_by_hour(cursor)
+        chart_speed_by_hour(cursor)
+        chart_trips_by_weekday(cursor)
+        chart_trips_by_month(cursor)
+        chart_top_pickup_zones(cursor)
+        chart_tip_pct_by_distance(cursor)
+        chart_revenue_by_payment_type(cursor)
+        chart_fare_per_km_by_hour(cursor)
 
 if __name__ == "__main__":
     main()
