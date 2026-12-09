@@ -62,6 +62,8 @@ pytest.main(["tests", "-v", "-p", "no:cacheprovider"])
 
 Files in the Databricks workspace do not allow creating `__pycache__` folders, so Python bytecode and the pytest cache are switched off.
 
+The local dbt builds `gold_dev` table, only job builds main `gold` table
+
 ## Configuration
 
 - `src/config.py`, class `Config`: catalog, schemas, date range, source URLs and cleaning thresholds (`max_trip_distance_miles`).
