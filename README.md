@@ -146,7 +146,7 @@ loaded. The zone lookup is a single small file, loaded once.
 The Databricks job `nyc-taxi-pipeline` is defined as code in `databricks.yml` and `resources/` (Declarative Automation Bundles) and runs the pipeline from the `main` branch:
 
 1. `bronze_silver`: `main.py` downloads new files, builds bronze and silver and applies the catalog comments; months already loaded are skipped.
-2. `gold_dbt`: `dbt build` builds and tests the gold layer; it runs only if the first task succeeds.
+2. `gold_dbt`: `dbt build` builds and tests the gold layer; it runs only if the first task succeeds. Local dbt build `gold_dev`, only job builds main `gold` table
 
 The job runs monthly as the service principal `github-actions-deployer` and sends an e-mail if a task fails. A merge to `main` that changes the job definition deploys it automatically (`.github/workflows/deploy.yml`).
 
