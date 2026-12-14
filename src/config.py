@@ -69,3 +69,11 @@ class ChartConfig:
 
     def save_path(self, name: str) -> str:
         return f"{self.images_dir}/{name}.png"
+    
+
+@dataclass(frozen=True)
+class LlmConfig:
+    """Settings of the LLM SQL assistant and its evaluation."""
+
+    rel_tol: float = 0.005
+    abs_tol: float = 0.05
