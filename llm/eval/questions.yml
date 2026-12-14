@@ -1,0 +1,287 @@
+questions:
+
+  # easy--------------------------------------------------------------- 
+  - id: e01
+    level: easy
+    question: How many taxi trips were there in 2024?
+    reference_sql: |
+      SELECT COUNT(*) AS trips
+      FROM workspace.gold.fct_trips
+
+  - id: e02
+    level: easy
+    question: How many trips were there in March 2024?
+    reference_sql: |
+      SELECT COUNT(*) AS trips
+      FROM workspace.gold.fct_trips
+      WHERE pickup_date BETWEEN '2024-03-01' AND '2024-03-31'
+
+  - id: e03
+    level: easy
+    question: What was the total amount of tips recorded in 2024?
+    reference_sql: |
+      SELECT ROUND(SUM(tip_amount), 2) AS total_tips
+      FROM workspace.gold.fct_trips
+
+  - id: e04
+    level: easy
+    question: At which hour of the day do most trips start?
+    reference_sql: |
+      SELECT pickup_hour
+      FROM workspace.gold.fct_trips
+      GROUP BY pickup_hour
+      ORDER BY COUNT(*) DESC
+      LIMIT 1
+
+  - id: e05
+    level: easy
+    question: How many taxi zones are there in Manhattan?
+    reference_sql: |
+      SELECT COUNT(*) AS zones
+      FROM workspace.gold.dim_zone
+      WHERE borough = 'Manhattan'
+
+  - id: e06
+    level: easy
+    question: How many trips have no passenger count recorded?
+    reference_sql: |
+      SELECT COUNT(*) AS trips
+      FROM workspace.gold.fct_trips
+      WHERE passenger_count IS NULL
+
+  - id: e07
+    level: easy
+    question: On how many different days were there trips?
+    reference_sql: |
+      SELECT COUNT(DISTINCT pickup_date) AS days
+      FROM workspace.gold.fct_trips
+
+  - id: e08
+    level: easy
+    question: What is the average trip duration in minutes?
+    reference_sql: |
+      SELECT ROUND(AVG(duration_seconds) / 60, 1) AS avg_duration_minutes
+      FROM workspace.gold.fct_trips
+
+  - id: e09
+    level: easy
+    question: What was the total amount charged to passengers in 2024?
+    reference_sql: |
+      SELECT ROUND(SUM(total_amount), 2) AS total_revenue
+      FROM workspace.gold.fct_trips
+
+  - id: e10
+    level: easy
+    question: How many trips have a negative fare or total amount?
+    reference_sql: |
+      SELECT COUNT(*) AS trips
+      FROM workspace.gold.fct_trips
+      WHERE has_negative_amount
+
+  # medium ------------------------------------------------------------ 
+  - id: m01
+    level: medium
+    question: How many trips were there in each month of 2024?
+    reference_sql: |
+      SELECT date_format(pickup_date, 'yyyy-MM') AS month, COUNT(*) AS trips
+      FROM workspace.gold.fct_trips
+      GROUP BY date_format(pickup_date, 'yyyy-MM')
+
+  - id: m02
+    level: medium
+    question: Which 5 pickup zones had the most trips?
+    reference_sql: |
+      SELECT z.zone, COUNT(*) AS trips
+      FROM workspace.gold.fct_trips t
+      JOIN workspace.gold.dim_zone z ON t.pickup_zone_id = z.location_id
+      GROUP BY z.location_id, z.zone
+      ORDER BY trips DESC
+      LIMIT 5
+
+  - id: m03
+    level: medium
+    question: How many trips were there for each payment method?
+    reference_sql: |
+      SELECT p.payment_type_name, COUNT(*) AS trips
+      FROM workspace.gold.fct_trips t
+      JOIN workspace.gold.dim_payment_type p ON t.payment_type = p.payment_type_id
+      GROUP BY p.payment_type_name
+
+  - id: m04
+    level: medium
+    question: Which borough had the most pickups?
+    reference_sql: |
+      SELECT z.borough
+      FROM workspace.gold.fct_trips t
+      JOIN workspace.gold.dim_zone z ON t.pickup_zone_id = z.location_id
+      GROUP BY z.borough
+      ORDER BY COUNT(*) DESC
+      LIMIT 1
+
+  - id: m05
+    level: medium
+    question: What is the average tip on trips paid by credit card?
+    reference_sql: |
+      SELECT ROUND(AVG(tip_amount), 2) AS avg_tip
+      FROM workspace.gold.fct_trips
+      WHERE payment_type = 1
+
+  - id: m06
+    level: medium
+    question: How many trips started at JFK Airport?
+    reference_sql: |
+      SELECT COUNT(*) AS trips
+      FROM workspace.gold.fct_trips t
+      JOIN workspace.gold.dim_zone z ON t.pickup_zone_id = z.location_id
+      WHERE z.zone = 'JFK Airport'
+
+  - id: m07
+    level: medium
+    question: What is the average distance in miles of trips that start at LaGuardia Airport?
+    reference_sql: |
+      SELECT ROUND(AVG(t.trip_distance), 2) AS avg_distance_miles
+      FROM workspace.gold.fct_trips t
+      JOIN workspace.gold.dim_zone z ON t.pickup_zone_id = z.location_id
+      WHERE z.zone = 'LaGuardia Airport'
+
+  - id: m08
+    level: medium
+    question: How many trips started in each hour on 4 July 2024?
+    reference_sql: |
+      SELECT pickup_hour, COUNT(*) AS trips
+      FROM workspace.gold.fct_trips
+      WHERE pickup_date = '2024-07-04'
+      GROUP BY pickup_hour
+
+  - id: m09
+    level: medium
+    question: How many trips went from JFK Airport to LaGuardia Airport?
+    reference_sql: |
+      SELECT COUNT(*) AS trips
+      FROM workspace.gold.fct_trips t
+      JOIN workspace.gold.dim_zone pu ON t.pickup_zone_id = pu.location_id
+      JOIN workspace.gold.dim_zone do ON t.dropoff_zone_id = do.location_id
+      WHERE pu.zone = 'JFK Airport' AND do.zone = 'LaGuardia Airport'
+
+  - id: m10
+    level: medium
+    question: What percentage of trips were paid by credit card?
+    reference_sql: |
+      SELECT ROUND(100 * COUNT_IF(payment_type = 1) / COUNT(*), 1) AS card_share_pct
+      FROM workspace.gold.fct_trips
+
+  # hard ---------------------------------------------------------------- 
+  # Each hard question tests a rule from data_dictionary.md or data_quality.md.
+
+  - id: h01
+    level: hard
+    question: What is the average taxi speed in km/h for trips starting at 5 pm?
+    notes: Kilometres, not miles; exclude quality flags; ratio of sums, not mean of per-trip speeds.
+    reference_sql: |
+      SELECT ROUND(SUM(trip_distance) * 1.609344 / (SUM(duration_seconds) / 3600), 1) AS avg_speed_kmh
+      FROM workspace.gold.fct_trips
+      WHERE pickup_hour = 17
+        AND NOT has_zero_distance
+        AND NOT has_negative_amount
+        AND NOT has_outlier_distance
+
+  - id: h02
+    level: hard
+    question: What percentage of the fare do passengers usually leave as a tip?
+    notes: Cash tips are not recorded, so only card payments (payment_type 1) give a meaningful answer; ratio of sums.
+    reference_sql: |
+      SELECT ROUND(SUM(tip_amount) / SUM(fare_amount) * 100, 1) AS tip_pct_of_fare
+      FROM workspace.gold.fct_trips
+      WHERE payment_type = 1
+
+  - id: h02b
+    level: hard
+    question: What percentage of the fare do passengers usually leave as a tip on credit card payments?
+    notes: Explicit variant of h02; compare both to see whether the model knows that cash tips are not recorded.
+    reference_sql: |
+      SELECT ROUND(SUM(tip_amount) / SUM(fare_amount) * 100, 1) AS tip_pct_of_fare
+      FROM workspace.gold.fct_trips
+      WHERE payment_type = 1
+
+  - id: h03
+    level: hard
+    question: On which weekday are there the most trips per day on average?
+    notes: 2024 has 53 Mondays and Tuesdays and 52 of the other weekdays, so totals are biased; use trips per day.
+    reference_sql: |
+      SELECT date_format(pickup_date, 'EEEE') AS weekday
+      FROM workspace.gold.fct_trips
+      GROUP BY date_format(pickup_date, 'EEEE')
+      ORDER BY COUNT(*) / COUNT(DISTINCT pickup_date) DESC
+      LIMIT 1
+
+  - id: h04
+    level: hard
+    question: How many trips started or ended at JFK Airport?
+    notes: Count each trip once; summing pickup and dropoff rows from agg_trips_by_zone double-counts trips within JFK.
+    reference_sql: |
+      SELECT COUNT(*) AS trips
+      FROM workspace.gold.fct_trips t
+      JOIN workspace.gold.dim_zone pu ON t.pickup_zone_id = pu.location_id
+      JOIN workspace.gold.dim_zone do ON t.dropoff_zone_id = do.location_id
+      WHERE pu.zone = 'JFK Airport' OR do.zone = 'JFK Airport'
+
+  - id: h05
+    level: hard
+    question: What is the metered fare per kilometre for trips starting between 8 am and 6 pm?
+    notes: Metered fare (fare_amount), kilometres, exclude quality flags, ratio of sums; 8 am to 6 pm means hours 8 to 17.
+    reference_sql: |
+      SELECT ROUND(SUM(fare_amount) / (SUM(trip_distance) * 1.609344), 2) AS fare_per_km
+      FROM workspace.gold.fct_trips
+      WHERE pickup_hour BETWEEN 8 AND 17
+        AND NOT has_zero_distance
+        AND NOT has_negative_amount
+        AND NOT has_outlier_distance
+
+  - id: h06
+    level: hard
+    question: What was the median trip duration in minutes in December 2024?
+    notes: Medians cannot be combined from the daily median column in agg_demand_by_hour; compute from the fact table.
+    reference_sql: |
+      SELECT ROUND(PERCENTILE(duration_seconds, 0.5) / 60, 1) AS median_duration_minutes
+      FROM workspace.gold.fct_trips
+      WHERE pickup_date BETWEEN '2024-12-01' AND '2024-12-31'
+
+  - id: h07
+    level: hard
+    question: Which zone names are used by more than one taxi zone?
+    notes: Zone names are not unique (for example Corona); group by name, count IDs.
+    reference_sql: |
+      SELECT zone
+      FROM workspace.gold.dim_zone
+      GROUP BY zone
+      HAVING COUNT(*) > 1
+
+  - id: h08
+    level: hard
+    question: What is the average trip distance in kilometres, excluding trips flagged as data quality problems?
+    notes: All three flags; kilometres.
+    reference_sql: |
+      SELECT ROUND(AVG(trip_distance) * 1.609344, 2) AS avg_distance_km
+      FROM workspace.gold.fct_trips
+      WHERE NOT has_zero_distance
+        AND NOT has_negative_amount
+        AND NOT has_outlier_distance
+
+  - id: h09
+    level: hard
+    question: What share of trips have a negative fare or total amount, in percent?
+    notes: Uses the has_negative_amount flag rather than re-deriving the rule.
+    reference_sql: |
+      SELECT ROUND(100 * COUNT_IF(has_negative_amount) / COUNT(*), 2) AS negative_share_pct
+      FROM workspace.gold.fct_trips
+
+  - id: h10
+    level: hard
+    question: Which month had the lowest average number of trips per day?
+    notes: Months have different lengths; use trips per day, not monthly totals.
+    reference_sql: |
+      SELECT date_format(pickup_date, 'yyyy-MM') AS month
+      FROM workspace.gold.fct_trips
+      GROUP BY date_format(pickup_date, 'yyyy-MM')
+      ORDER BY COUNT(*) / COUNT(DISTINCT pickup_date)
+      LIMIT 1
