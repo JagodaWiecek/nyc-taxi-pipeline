@@ -4,8 +4,7 @@ __pycache__/
 *$py.class
 
 # Project scratch files
-temp.ipynb
-check_reference_queries.ipynb
+*.ipynb
 draft_*.py
 CreatingVolume.dbquery.ipynb
 TODO.txt
