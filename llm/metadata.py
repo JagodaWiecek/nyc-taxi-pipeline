@@ -1,7 +1,9 @@
-from dataclasses import dataclass
+"""Load table and column descriptions of a schema from Unity Catalog."""
 from collections.abc import Callable
+from dataclasses import dataclass
 
 RunQuery = Callable[[str, dict[str, str]], list[tuple]]
+
 
 @dataclass(frozen=True)
 class Column:
@@ -9,11 +11,13 @@ class Column:
     data_type: str
     comment: str | None
 
+
 @dataclass(frozen=True)
 class Table:
     name: str
     comment: str | None
     columns: tuple[Column, ...] = ()
+
 
 def load_metadata(run_query: RunQuery, catalog: str, schema: str) -> tuple[Table, ...]:
     """Read table and column descriptions from Unity Catalog's information_schema."""
